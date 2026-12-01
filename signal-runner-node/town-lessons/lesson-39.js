@@ -1,0 +1,7 @@
+// 归属工单：13 · 阶段 5–6（仓库与图书馆 / 守护与远征）（第 39 课 · 课程适配器）
+// PRD 第 5 节对应行：| 39 | DFS | 探索**花园迷宫** | 树篱迷宫 |
+// 当前为工单 01 占位空壳，不调用 CodeQuestStructuredLessons.supersede()。
+(function (root) {
+  "use strict";
+  void root;
+})(typeof globalThis !== "undefined" ? globalThis : window);

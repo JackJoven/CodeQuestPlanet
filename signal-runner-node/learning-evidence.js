@@ -13,7 +13,8 @@
       energy: m.energy, minimumEnergy: m.minEnergy, terrain: m.terrain, rules: m.courseRules,
       inputs: m.lessonInputs, objects: m.objects, data: m.data, timedGate: m.timedGate,
       constraints: m.semanticConstraints || { limit: m.limit, ruleLimit: m.early?.ruleLimit },
-      fault: m.faultDescriptor });
+      fault: m.faultDescriptor,
+      town: m.town ? (root.CodeQuestTownRules ? root.CodeQuestTownRules.fingerprintFields(m.town) : m.town) : undefined });
   }
   function expose(p, m, level = p.hintLevel || 0, assisted = p.assisted) {
     const key = fingerprint(m), old = p.semanticExposures?.[key] || {};

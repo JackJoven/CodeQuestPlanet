@@ -27,11 +27,171 @@
     "finish_mission"
   ]);
 
+  const mountedTownBuiltins = new Set();
+
+  const COLLECTIBLE_COPY = {
+    wood: { noun: "木材", unit: "块", demonstr: "这块", verb: "拾取" },
+    seed: { noun: "种子", unit: "袋", demonstr: "这袋", verb: "拾取" },
+    bread: { noun: "面包", unit: "份", demonstr: "这份", verb: "拾取" },
+    letter: { noun: "信件", unit: "封", demonstr: "这封", verb: "拾取" }
+  };
+
   function createStudentError(message, line, category) {
     const error = new Error(message);
     error.studentLine = line;
     error.category = category;
     return error;
+  }
+
+  function stripTrailingComment(line) {
+    let quote = null;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (quote) {
+        if (ch === "\\") {
+          i += 1;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === "#") {
+        return line.slice(0, i);
+      }
+    }
+    return line;
+  }
+
+  function parseStaticLiteral(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return { isLiteral: false };
+    if (/^[+-]?\d+$/.test(trimmed)) return { isLiteral: true, value: Number(trimmed) };
+    if (/^[+-]?(?:\d+\.\d*|\.\d+)$/.test(trimmed)) return { isLiteral: true, value: Number(trimmed) };
+    if (trimmed === "True" || trimmed === "False") return { isLiteral: true, value: trimmed === "True" };
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      const quote = trimmed[0];
+      const inner = trimmed.slice(1, -1);
+      let value = "";
+      for (let i = 0; i < inner.length; i += 1) {
+        const ch = inner[i];
+        if (ch === quote) return { isLiteral: false };
+        if (ch === "\\") {
+          i += 1;
+          if (i >= inner.length) return { isLiteral: false };
+          const esc = inner[i];
+          const escapes = { n: "\n", t: "\t", r: "\r", "\\": "\\", "'": "'", '"': '"' };
+          value += Object.prototype.hasOwnProperty.call(escapes, esc) ? escapes[esc] : esc;
+        } else {
+          value += ch;
+        }
+      }
+      return { isLiteral: true, value };
+    }
+    return { isLiteral: false };
+  }
+
+  function hasDynamicSyntax(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith("*")) return true;
+    let quote = null;
+    let depth = 0;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      const ch = trimmed[i];
+      if (quote) {
+        if (ch === "\\") {
+          i += 1;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if ("([{".includes(ch)) {
+        depth += 1;
+      } else if (")]}".includes(ch)) {
+        depth -= 1;
+      } else if (depth === 0 && ch === "=" && trimmed[i + 1] !== "=" && !"<>=!".includes(trimmed[i - 1] || "")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function extractFunctionCalls(line) {
+    const code = stripTrailingComment(line);
+    const calls = [];
+    let quote = null;
+    for (let i = 0; i < code.length; i += 1) {
+      const ch = code[i];
+      if (quote) {
+        if (ch === "\\") {
+          i += 1;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        continue;
+      }
+      if (!/[A-Za-z_]/.test(ch)) continue;
+      let j = i + 1;
+      while (j < code.length && /\w/.test(code[j])) j += 1;
+      const name = code.slice(i, j);
+
+      let back = i - 1;
+      while (back >= 0 && code[back] === " ") back -= 1;
+      const precededByDot = back >= 0 && code[back] === ".";
+      const prefix = code.slice(0, i);
+      const isDefName = /\bdef\s+$/.test(prefix);
+
+      let k = j;
+      while (k < code.length && code[k] === " ") k += 1;
+      if (!precededByDot && !isDefName && code[k] === "(") {
+        let depth = 1;
+        let innerQuote = null;
+        let closeIdx = -1;
+        let argStart = k + 1;
+        const rawArgs = [];
+        for (let p = k + 1; p < code.length; p += 1) {
+          const c = code[p];
+          if (innerQuote) {
+            if (c === "\\") {
+              p += 1;
+              continue;
+            }
+            if (c === innerQuote) innerQuote = null;
+            continue;
+          }
+          if (c === '"' || c === "'") {
+            innerQuote = c;
+          } else if ("([{".includes(c)) {
+            depth += 1;
+          } else if (")]}".includes(c)) {
+            depth -= 1;
+            if (depth === 0 && c === ")") {
+              closeIdx = p;
+              const lastArg = code.slice(argStart, p);
+              if (rawArgs.length > 0 || lastArg.trim() !== "") rawArgs.push(lastArg);
+              break;
+            }
+          } else if (c === "," && depth === 1) {
+            rawArgs.push(code.slice(argStart, p));
+            argStart = p + 1;
+          }
+        }
+        if (closeIdx >= 0) {
+          calls.push({ name, rawArgs });
+        }
+      }
+      i = j - 1;
+    }
+    return calls;
   }
 
   function validateSource(source, allowedFunctions = defaultAllowedFunctions, languageFeatures = []) {
@@ -43,10 +203,12 @@
     const features = new Set(languageFeatures || []);
     const allowsFunctions = features.has("functions");
     const allowsForLoops = features.has("for-loops");
+    const allowsIfElse = features.has("if-else");
     const forbiddenStatements = [
       "class", "import", "from", "try", "with", "lambda", "async", "await", "match", "case",
-      "else", "elif", "pass", "global", "nonlocal", "yield", "raise", "del"
+      "pass", "global", "nonlocal", "yield", "raise", "del"
     ];
+    if (!allowsIfElse) forbiddenStatements.push("else", "elif");
     if (!allowsForLoops) forbiddenStatements.push("for");
     if (!allowsFunctions) forbiddenStatements.push("def", "return");
     const forbidden = new RegExp(`^\\s*(${forbiddenStatements.join("|")})\\b`);
@@ -72,6 +234,7 @@
       });
     }
 
+    const townActions = root.CodeQuestTownActions;
     for (let index = 0; index < lines.length; index += 1) {
       const line = lines[index];
       if (/\t/.test(line)) throw createStudentError("请使用 4 个空格缩进，不要使用 Tab。", index + 1, "syntax");
@@ -88,6 +251,27 @@
         if (match[1] === "def" || callableFunctions.has(match[1])) continue;
         if (!callableFunctions.has(match[1])) {
           throw createStudentError(`还没有开放函数 ${match[1]}()。`, index + 1, "runtime");
+        }
+      }
+
+      if (townActions) {
+        for (const call of extractFunctionCalls(line)) {
+          if (!callableFunctions.has(call.name) || !townActions.has(call.name)) continue;
+          if (call.rawArgs.some(hasDynamicSyntax)) continue;
+          const parsed = call.rawArgs.map(parseStaticLiteral);
+          const dynamicIndices = new Set();
+          const values = parsed.map((item, argIndex) => {
+            if (!item.isLiteral) {
+              dynamicIndices.add(argIndex);
+              return undefined;
+            }
+            return item.value;
+          });
+          try {
+            townActions.validateArgs(call.name, values, { dynamicIndices });
+          } catch (error) {
+            throw createStudentError(error.message, index + 1, "syntax");
+          }
         }
       }
     }
@@ -147,6 +331,15 @@
         output.push(`${indent}__trace_return__("${activeFunction.name}", __course_return_value__)`);
         lineMap.set(output.length, studentLine);
         output.push(`${indent}return __course_return_value__`);
+        lineMap.set(output.length, studentLine);
+        return;
+      }
+
+      const branchClause = stripTrailingComment(line).trim();
+      if (/^(?:else\s*:|elif\b.+:)$/.test(branchClause)) {
+        output.push(line);
+        lineMap.set(output.length, studentLine);
+        output.push(`${indent}    __trace_line__(${studentLine})`);
         lineMap.set(output.length, studentLine);
         return;
       }
@@ -398,6 +591,12 @@
       if (!terrainRules) throw new Error("地形运行器未加载。");
       terrainRules.validate(world, terrain);
     }
+    const town = options.town || null;
+    const townRules = root.CodeQuestTownRules;
+    if (town) {
+      if (!townRules) throw new Error("小镇规则运行器未加载。");
+      townRules.validate(town, world?.grid);
+    }
     const objectModel = Boolean(options.objectModel);
     const multiObject = Boolean(options.multiObject);
     const languageFeatures = new Set(options.languageFeatures || []);
@@ -456,7 +655,8 @@
           dataComplete: false,
           ticks: 0,
           environmentObjects: (courseRules.movingObjects || []).map((item) => ({ ...item, cleared: item.clearAt !== null && item.clearAt !== undefined && Number(item.clearAt) <= 0 })),
-          worldBuild: { active: false, grid: null, placements: [], portals: [], schema: null, schemaValidated: false }
+          worldBuild: { active: false, grid: null, placements: [], portals: [], schema: null, schemaValidated: false },
+          ...(town ? { town: townRules.initialState(town) } : {})
         };
       }
       return {
@@ -478,7 +678,8 @@
         dataComplete: false,
         ticks: 0,
         environmentObjects: (courseRules.movingObjects || []).map((item) => ({ ...item, cleared: item.clearAt !== null && item.clearAt !== undefined && Number(item.clearAt) <= 0 })),
-        worldBuild: { active: false, grid: null, placements: [], portals: [], schema: null, schemaValidated: false }
+        worldBuild: { active: false, grid: null, placements: [], portals: [], schema: null, schemaValidated: false },
+        ...(town ? { town: townRules.initialState(town) } : {})
       };
     }
 
@@ -527,6 +728,13 @@
 
     function collectedCount() {
       return Array.isArray(plannedState.collectedKeys) ? plannedState.collectedKeys.length : plannedState.collected ? 1 : 0;
+    }
+
+    function collectibleCopy() {
+      const kind = plannedState?.town?.collectibleKind ?? town?.collectibleKind;
+      return kind && Object.prototype.hasOwnProperty.call(COLLECTIBLE_COPY, kind)
+        ? COLLECTIBLE_COPY[kind]
+        : null;
     }
 
     function isBeaconAt(x, y) {
@@ -583,15 +791,30 @@
       }
     }
 
+    const legacyTickEventTypes = new Set([
+      "move", "turn", "collect", "collect-attempt", "upload", "shield", "supply",
+      "teleport", "switch", "station-visit", "hub-return", "lookup-teleport", "delivery"
+    ]);
+    const townTickEventTypes = new Set([
+      "move", "turn", "collect", "collect-attempt", "upload", "shield", "supply", "teleport", "switch"
+    ]);
+
     function pushEvent(type, message, details = {}) {
       guardApiCall();
-      if (terrain && ["move", "turn", "collect", "collect-attempt", "upload", "shield", "supply", "teleport", "switch", "station-visit", "hub-return", "lookup-teleport", "delivery"].includes(type)) advanceEnvironment();
+      const advancesLegacy = Boolean(terrain && legacyTickEventTypes.has(type));
+      const advancesTownByLegacy = Boolean(plannedState.town && townRules && townTickEventTypes.has(type));
+      if (advancesLegacy || advancesTownByLegacy) advanceEnvironment();
+      let townWorldEvents;
+      if (plannedState.town && townRules && (advancesTownByLegacy || type === "wait")) {
+        townWorldEvents = townRules.advanceTick(plannedState, plannedState.ticks);
+      }
       updatePressureGates();
       const position = state => ({ x: state.x, y: state.y, height: terrainRules.height(terrain, state), direction: state.directionName });
       const transition = terrain && ["move", "turn", "teleport", "station-visit", "hub-return", "lookup-teleport", "delivery", "collision-fail", "hazard-fail", "rotator", "conveyor", "conveyor-fail"].includes(type)
         ? { actor: activeObjectName || "Nova", from: position(lastEventState), to: position(plannedState), tick: plannedState.ticks, trigger: type } : undefined;
       plannedEvents.push({ type, message, line: currentStudentLine, callId: callStack?.at(-1)?.id || null,
-        state: JSON.parse(JSON.stringify(plannedState)), ...(transition ? { transition } : {}), ...details });
+        state: JSON.parse(JSON.stringify(plannedState)), ...(transition ? { transition } : {}),
+        ...(townWorldEvents !== undefined ? { worldEvents: townWorldEvents } : {}), ...details });
       lastEventState = { ...plannedState };
     }
 
@@ -1417,22 +1640,35 @@
       });
 
       Sk.builtins.collect = new Sk.builtin.func(function () {
+        const itemCopy = collectibleCopy();
+        const emptyMessage = itemCopy
+          ? `当前位置没有可以${itemCopy.verb}的${itemCopy.noun}。`
+          : "当前位置没有可以采集的宝石。";
         if (world) {
           const key = worldKey(plannedState.x, plannedState.y);
           if (!isBeaconAt(plannedState.x, plannedState.y)) {
-            animatedFailure("action-fail", "当前位置没有可以采集的宝石。", { failureKind: "empty-collect" });
+            animatedFailure("action-fail", emptyMessage, { failureKind: "empty-collect" });
           }
           if (plannedState.collectedKeys.includes(key)) {
-            animatedFailure("action-fail", "这座宝石已经采集过了。", { failureKind: "duplicate-collect" });
+            const duplicateMessage = itemCopy
+              ? `${itemCopy.demonstr}${itemCopy.noun}已经${itemCopy.verb}过了。`
+              : "这座宝石已经采集过了。";
+            animatedFailure("action-fail", duplicateMessage, { failureKind: "duplicate-collect" });
           }
           plannedState.collectedKeys = [...plannedState.collectedKeys, key];
           plannedState.collected = collectedCount() >= Number(world.required || 1);
-          pushEvent("collect", `第 ${currentStudentLine} 行 collect()：已采集 ${collectedCount()} / ${Number(world.required || 1)} 座宝石。`);
+          const successMessage = itemCopy
+            ? `第 ${currentStudentLine} 行 collect()：已${itemCopy.verb} ${collectedCount()} / ${Number(world.required || 1)} ${itemCopy.unit}${itemCopy.noun}。`
+            : `第 ${currentStudentLine} 行 collect()：已采集 ${collectedCount()} / ${Number(world.required || 1)} 座宝石。`;
+          pushEvent("collect", successMessage);
           return Sk.builtin.none.none$;
         }
-        if (plannedState.position !== beaconPosition) runtimeFailure("当前位置没有可以采集的宝石。");
+        if (plannedState.position !== beaconPosition) runtimeFailure(emptyMessage);
         plannedState.collected = true;
-        pushEvent("collect", `第 ${currentStudentLine} 行 collect()：宝石采集完成。`);
+        const completeMessage = itemCopy
+          ? `第 ${currentStudentLine} 行 collect()：${itemCopy.noun}${itemCopy.verb}完成。`
+          : `第 ${currentStudentLine} 行 collect()：宝石采集完成。`;
+        pushEvent("collect", completeMessage);
         return Sk.builtin.none.none$;
       });
 
@@ -1517,15 +1753,26 @@
 
       Sk.builtins.upload = new Sk.builtin.func(function () {
         if (!world) runtimeFailure("当前验证场没有中继站。");
+        const itemCopy = collectibleCopy();
         if (worldTile(plannedState.x, plannedState.y) !== "R") {
-          animatedFailure("action-fail", "上传失败：Nova 还没有到达中继站。", { failureKind: "upload-away-from-relay" });
+          const awayMessage = itemCopy
+            ? "上架失败：Nova 还没有到达商铺货台。"
+            : "上传失败：Nova 还没有到达中继站。";
+          animatedFailure("action-fail", awayMessage, { failureKind: "upload-away-from-relay" });
         }
         const activeCargo = activeObjectName ? Number(plannedState.objects?.[activeObjectName]?.cargo || 0) : 0;
         if (!(courseRules.uploadFromCargo && activeCargo > 0) && collectedCount() < Number(world.required || 1)) {
-          animatedFailure("action-fail", `上传失败：还需要 ${Number(world.required || 1) - collectedCount()} 座宝石。`, { failureKind: "missing-beacons" });
+          const remaining = Number(world.required || 1) - collectedCount();
+          const missingMessage = itemCopy
+            ? `上架失败：还差 ${remaining} ${itemCopy.unit}${itemCopy.noun}。`
+            : `上传失败：还需要 ${remaining} 座宝石。`;
+          animatedFailure("action-fail", missingMessage, { failureKind: "missing-beacons" });
         }
         plannedState.uploaded = true;
-        pushEvent("upload", `第 ${currentStudentLine} 行 upload()：任务数据上传完成。`);
+        const uploadMessage = itemCopy
+          ? `第 ${currentStudentLine} 行 upload()：${itemCopy.noun}已全部上架，商铺开张完成。`
+          : `第 ${currentStudentLine} 行 upload()：任务数据上传完成。`;
+        pushEvent("upload", uploadMessage);
         return Sk.builtin.none.none$;
       });
 
@@ -1533,6 +1780,118 @@
         pushEvent("condition", `第 ${currentStudentLine} 行 energy_remaining() → ${plannedState.energy}。`);
         return new Sk.builtin.int_(plannedState.energy);
       });
+
+      for (const oldName of mountedTownBuiltins) {
+        delete Sk.builtins[oldName];
+      }
+      mountedTownBuiltins.clear();
+
+      const townActions = root.CodeQuestTownActions;
+      if (townActions) {
+        for (const actionName of allowedFunctions) {
+          if (Object.prototype.hasOwnProperty.call(Sk.builtins, actionName)) continue;
+          const spec = townActions.get(actionName);
+          if (!spec) continue;
+          mountedTownBuiltins.add(actionName);
+          Sk.builtins[actionName] = new Sk.builtin.func(function () {
+            const rawArgs = Array.from(arguments, serializePythonValue);
+            let validatedArgs;
+            try {
+              validatedArgs = townActions.validateArgs(actionName, rawArgs);
+            } catch (error) {
+              runtimeFailure(error.message);
+            }
+
+            let failRecorded = false;
+            const ctx = {
+              line: currentStudentLine,
+              world,
+              terrain,
+              directionNames,
+              directionVectors,
+              worldAhead,
+              runtimeFailure,
+              animatedFailure,
+              studentError(msg, code = "action-fail", details = {}) {
+                const err = createStudentError(msg, currentStudentLine, "runtime");
+                err.isTownStudentError = true;
+                err.failureCode = code;
+                err.townDetails = details;
+                return err;
+              },
+              fail(code, msg, townDetails) {
+                failRecorded = true;
+                pushEvent(
+                  `town-${actionName}`,
+                  `第 ${currentStudentLine} 行 ${actionName}()：${msg}`,
+                  {
+                    failure: code,
+                    tick: plannedState.ticks,
+                    ...(townDetails !== undefined ? { town: townDetails } : {})
+                  }
+                );
+                runtimeFailure(msg);
+              }
+            };
+
+            let result;
+            try {
+              result = spec.run(plannedState, validatedArgs, ctx);
+            } catch (error) {
+              if (failRecorded) throw error;
+              if (error && error.isTownStudentError) {
+                pushEvent(
+                  `town-${actionName}`,
+                  `第 ${currentStudentLine} 行 ${actionName}()：${error.message}`,
+                  {
+                    failure: error.failureCode || "action-fail",
+                    tick: plannedState.ticks,
+                    ...(error.townDetails !== undefined ? { town: error.townDetails } : {})
+                  }
+                );
+                runtimeFailure(error.message);
+              }
+              throw error;
+            }
+
+            if (spec.sensing) {
+              const isResultObj = Boolean(
+                result && typeof result === "object" && !Array.isArray(result)
+                && Object.prototype.hasOwnProperty.call(result, "value")
+              );
+              const returnValue = isResultObj ? result.value : result;
+              const extra = isResultObj ? (() => {
+                const { message: _msg, value: _val, ...rest } = result;
+                return rest;
+              })() : {};
+              const message = (isResultObj && result.message)
+                || `第 ${currentStudentLine} 行 ${actionName}() → ${JSON.stringify(returnValue)}。`;
+              pushEvent(`town-${actionName}`, message, {
+                sensing: true,
+                tick: plannedState.ticks,
+                value: returnValue,
+                ...extra
+              });
+              return returnValue === undefined ? Sk.builtin.none.none$ : Sk.ffi.remapToPy(returnValue);
+            }
+
+            const raw = result && typeof result === "object" ? result : {};
+            const { message: rawMessage, returnValue, ...rest } = raw;
+            const message = rawMessage || `第 ${currentStudentLine} 行 ${actionName}() 执行完成。`;
+            plannedState.ticks += 1;
+            const worldEvents = plannedState.town && townRules
+              ? townRules.advanceTick(plannedState, plannedState.ticks)
+              : [];
+            pushEvent(`town-${actionName}`, message, {
+              ...rest,
+              tick: plannedState.ticks,
+              ...(raw.town !== undefined ? { town: raw.town } : {}),
+              worldEvents
+            });
+            return returnValue === undefined ? Sk.builtin.none.none$ : Sk.ffi.remapToPy(returnValue);
+          });
+        }
+      }
     }
 
     async function compile(source) {

@@ -5,22 +5,22 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
   const guides = {
-    33: ["要从一排货舱里找到指定编号，怎样才不会漏掉？", "从左到右看一个、比一个；相同就停。", "全部看完仍没有，明确回答“没找到”。", "线性查找不要求事先排序。", "第 10 章 · 线性查找"],
-    34: ["最省能量的货舱可能有危险标记，应该怎么选？", "先读安全标记，把危险货舱排除。", "只在安全货舱中比较能量。", "这是在书中线性遍历上扩展的筛选任务。", "项目应用 · 遍历与筛选"],
-    35: ["怎样让能量小的货舱排前面，又不打乱同分 A、B？", "从左到右比较相邻两个货舱。", "左边更大才交换；一轮后较大的来到右侧。", "相等时不交换，所以同分顺序能保留。", "第 11 章 · 冒泡排序"],
-    36: ["数据已经排好序，怎样更快找到目标频段？", "先看当前范围中间的数。", "根据大小关系，丢掉不可能的半边。", "只有有序数据才能这样排除一半。", "第 10 章 · 二分查找"],
-    37: ["地图上的格子怎样交给搜索算法处理？", "把每个可走格子看作一个点。", "从当前点检查上下左右，连到可走的邻居。", "墙和地图外的位置不是邻居。", "第 9 章 · 图的表示"],
-    38: ["绕圈的地图里，怎样避免同一格反复排队？", "第一次发现邻居时就记下它。", "以后再遇到它，不再加入待处理集合。", "“已发现”不等于 Nova 已经走过。", "第 9 章 · 图搜索"],
-    39: ["如果想沿一条路走到底，碰到死路再退回来？", "把新发现的格子放到栈顶。", "每次先拿最后加入的格子；死路时返回岔口。", "深度优先能找路，但第一条路未必最短。", "第 9 章 · 深度优先搜索"],
-    40: ["找到了宝石，还需要什么才能让 Nova 真正走过去？", "用栈探索并记住已发现的格子。", "第一次发现邻居时，记下它从哪里来。", "从终点沿前驱倒推，才能得到实际路线。", "项目综合 · 图搜索与路径"],
-    41: ["每走一步花费相同，怎样找到步数最少的路线？", "把起点放进队列。", "先处理早加入的格子，一层一层向外扩张。", "仅在每步代价相同时，首次到达才保证最少步数。", "第 9 章 · 广度优先搜索"],
-    42: ["搜索访问了很多格，哪些格才是到宝石的路线？", "发现邻居时，记下它来自哪个格子。", "到达终点后沿记录向起点倒推，再反转。", "访问顺序不是行走路线。", "项目应用 · 广度优先与路径还原"],
-    43: ["近路上有耗能地形，最少步数还是最省能量吗？", "把每条候选路线的进入能耗累加。", "先处理目前累计能耗最低的候选。", "这是书中有权图与贪心思想的延伸；要求能耗非负。", "项目进阶 · 带权最短路"],
-    44: ["目标被墙隔开时，搜索应该怎样结束？", "只让没发现过的格子入队。", "队列空了仍未找到，就回答“不可达”。", "空路线不能假装成成功。", "项目调试 · 图搜索边界"],
-    45: ["要依次补给，每次先去眼前最近的一站会怎样？", "从当前位置算到各站的距离。", "选择最近的一站，再从新位置重新比较。", "局部最近容易执行，却不保证总路程最短。", "第 15 章 · 贪心思想"],
-    46: ["怎样证明“每次去最近站”并不总是最好？", "先算贪心路线的总距离。", "小规模下试遍其他访问顺序并比较。", "只要找到一条更短路线，就是反例。", "第 15 章 · 贪心反例"],
-    47: ["每次能走 1 或 2 阶，走到楼顶一共有几种方式？", "到第 n 阶，最后一步来自 n−1 或 n−2 阶。", "两类走法相加；算过的阶数记下来，下次直接用。", "站在第 0 阶也算 1 种起始状态。", "第 14 章 · 爬楼梯与记忆化"],
-    48: ["同一张地图，要求变成“最少步数”或“最低能耗”，路线还一样吗？", "先读本题究竟要优化什么。", "按目标选搜索方法，再记录前驱并走通路线。", "这是把前面方法组合起来的项目关卡。", "项目综合 · 路线规划"]
+    33: ["果蔬仓库里一排编号木箱，怎样逐箱找出目标苹果？", "从左到右看一个木箱、比一个编号；相等就停。", "全查完仍没找到，明确回答“没找到（-1）”。", "线性查找不要求木箱事先按大小排好序。", "阶段 5 · 果蔬仓库线性查找"],
+    34: ["有些苹果木箱装着坏果（危险），怎样选出最便宜的好货？", "先检查安全标记，把坏苹果货舱直接排除。", "只在安全货舱里比较数字大小，留最小的。", "先挑最小再过滤可能会把坏果箱当成候选。", "阶段 5 · 仓库筛除坏果"],
+    35: ["怎样按数字把货架木箱从小到大排好，又不打乱同价 A、B？", "从左到右比较相邻的两个木箱。", "只在左边严格大于右边时换位；一轮把较大箱推向右边。", "相等时不交换，同价 A、B 的到货先后就能留住。", "阶段 5 · 货架稳定排序"],
+    36: ["图书馆的书架编号已经有序，怎样更快找到目标图书？", "先看当前亮灯范围正中间的书架。", "比较大小后丢掉不可能的一半（被排除书架会变暗下沉）。", "只有书架编号排好序时才能这样折半排除。", "阶段 5 · 小镇图书馆二分查找"],
+    37: ["小镇街区上的路口怎样交给寻路算法处理？", "把每个可通行的街角路口看作一个图节点。", "从当前路口按北、东、南、西检查，连到能走通的邻居。", "房屋、树篱和边界外的位置不是邻居。", "阶段 5 · 小镇路标图表示"],
+    38: ["送报员在有环路的小巷送报，怎样避免同一个路口反复排队？", "第一次发现某个路口时就立刻插上已发现标记。", "以后再看到这个路口，不再加入待派发集合。", "“已发现（visited）”不等于送报员已经亲自走过。", "阶段 5 · 送报员防重标记"],
+    39: ["走进树篱花园迷宫，想沿一条小路走到底、遇死路再退回？", "把新发现的岔路放进后进先出的栈顶。", "每次拿最后加入的路口；撞上树篱死路时回溯到最近岔口。", "深度优先搜索能找路，但第一条路未必最短。", "阶段 5 · 树篱花园深度优先"],
+    40: ["找到花园出口后，还需要什么才能让 Nova 真正走去送货？", "用栈探索迷宫并用 visited 防止打转。", "首次发现邻居路口时，记下它从哪个路口走来。", "从终点沿前驱记录一路倒推，才能还原完整路线。", "阶段 5 · 自动送货寻路器"],
+    41: ["小镇消防站接到火警！每格路一样长，怎样用最少步数赶到？", "把消防站起点放进队列。", "先处理早加入的路口，一层一层向外扩散找着火小屋。", "仅在每步代价相同时，BFS 首次到达才保证最少步数。", "阶段 6 · 消防站广度优先救援"],
+    42: ["救火搜索看了很多街巷，哪些格才是到着火小屋的真正路线？", "首次发现邻居时，记下它来自哪一个前驱路口。", "找到着火小屋后沿前驱往回倒推，再反转成出发路线。", "搜索访问顺序不是消防车行驶路线。", "阶段 6 · 救火路线还原"],
+    43: ["近路要翻泥泞山坡（能耗 6），绕风车平路更省力吗？", "把每条候选路线的进入能耗一路累加。", "优先扩张目前累计能耗最低的路口（Dijkstra 思路）。", "能耗非负时，最少步数与最低能耗往往不是同一条路。", "阶段 6 · 泥泞山路带权最短路"],
+    44: ["新岛被河水隔开没有桥，寻路程序应该怎样结束？", "只让没发现过的西岸路口入队，避免无限绕圈。", "待处理队列变空仍未找到对岸，就明确回答“不可达”。", "找不到路时绝不能把空路径假装成成功。", "阶段 6 · 隔河孤岛边界调试"],
+    45: ["冰淇淋车去给顾客小屋送甜筒，每次都挑眼前最近的一家会怎样？", "从冰淇淋车当前位置计算到各顾客小屋的距离。", "每次挑选最近的一户送货，再到新位置重新比较。", "局部最近很容易执行，却不保证整趟总路程最短。", "阶段 6 · 冰淇淋车贪心配送"],
+    46: ["怎样证明“冰淇淋车每次去最近小屋”并不总是总路程最短？", "先算出按贪心策略走一圈的总距离。", "四个站点规模小，可以枚举全部送达顺序并逐一算路程。", "只要比出一条更短的路线，就是推翻贪心的真实反例。", "阶段 6 · 巡回送货反例枚举"],
+    47: ["登上钟楼城堡塔楼，每次跨 1 或 2 阶一共有几种走法？", "走到第 n 阶，上一步一定来自 n−1 或 n−2 阶。", "把两类走法相加；算过的阶数记进缓存下次直接读。", "站在第 0 阶出发也算 1 种起始状态。", "阶段 6 · 钟楼城堡爬楼梯记忆化"],
+    48: ["全镇总调度来了！目标变成“最少步数”或“最低能耗”路线一样吗？", "先读清本轮守护委托究竟要优化能耗还是步数。", "按目标选队列或代价优先，再记录前驱并走通连续路线。", "这是一张融合全镇街区与道具的综合调度考题。", "阶段 6 · 小镇守护总调度"]
   };
 
   function reportFrame(context) {
@@ -35,10 +35,10 @@
       : report?.[0] === "result" && m.lessonNo === 35 ? report[1] : m.algorithm.values;
     const active = report?.[0] === "check" ? [report[1]] : report?.[0] === "middle" ? [report[2]]
       : report?.[0] === "candidate" ? [report[2]] : ["swap", "compare"].includes(report?.[0]) ? [report[1], report[2]] : [];
-    const caption = m.lessonNo === 33 ? `要找的宝石编号：${m.algorithm.target}`
-      : m.lessonNo === 34 ? "先看安全标记，再在安全货舱中选最低能量"
-        : m.lessonNo === 35 ? "把能量从小到大排好；同分 A、B 保留先后"
-          : `要找的频段：${m.algorithm.target} · 数据已排序`;
+    const caption = m.lessonNo === 33 ? `要找的苹果箱编号：${m.algorithm.target}`
+      : m.lessonNo === 34 ? "先排除坏果（危险）货舱，再在安全货舱中选最低能量/价格"
+        : m.lessonNo === 35 ? "把货架木箱从小到大排好；同价 A、B 保留到货先后"
+          : `要找的图书编号：${m.algorithm.target} · 书架编号已排序`;
     return `<div class="algorithm-data-track" role="img" aria-label="${esc(m.early.title)}数据轨道">${values.map((item, index) => {
       const text = m.lessonNo === 34 ? `${item[0]} 能量` : Array.isArray(item) ? `${item[0]}${item[1]}` : item;
       const excluded = report?.[0] === "middle" && (index < report[1] || index > report[3]);
@@ -58,7 +58,7 @@
       const id = y * width + x, wall = tile === "#" || tile === "_";
       const classes = [wall ? "is-wall" : "is-open", visited.has(id) ? "is-visited" : "", frontier.has(id) ? "is-frontier" : "", path.has(id) ? "is-path" : "", state.current === id ? "is-current" : ""].join(" ");
       const cost = m.algorithm.costs?.[id] || 1;
-      const label = tile === "S" ? "起" : tile === "B" ? "宝" : state.current === id ? "●" : frontier.has(id) ? "+" : path.has(id) ? "•" : (m.lessonNo === 43 || m.lessonNo === 48) && !wall && cost > 1 ? cost : "";
+      const label = tile === "S" ? "起" : tile === "B" ? ([41, 42, 48].includes(m.lessonNo) ? "火" : "终") : state.current === id ? "●" : frontier.has(id) ? "+" : path.has(id) ? "•" : (m.lessonNo === 43 || m.lessonNo === 48) && !wall && cost > 1 ? cost : "";
       return `<div class="algorithm-map-cell ${classes}" title="(${x}, ${y})${(m.lessonNo === 43 || m.lessonNo === 48) && !wall ? ` · 能耗 ${cost}` : ""}" aria-label="${wall ? "墙" : `格子 ${x},${y}${(m.lessonNo === 43 || m.lessonNo === 48) ? `，进入能耗 ${cost}` : ""}${state.current === id ? "，当前" : frontier.has(id) ? "，待处理" : visited.has(id) ? "，已访问" : ""}`}">${label}</div>`;
     })).join("");
     return `<div class="algorithm-map" style="--algorithm-columns:${width}" role="img" aria-label="${esc(m.early.title)}探索地图">${cells}</div>`;
@@ -82,13 +82,13 @@
     }
     const route = report?.[0] === "choose" || report?.[0] === "candidate" || report?.[0] === "result" ? report[1] : [];
     const cost = Array.isArray(route) && route.length > 1 ? A().routeCost(m.algorithm.points, route) : null;
-    const names = ["S", "A", "B", "C"];
+    const names = ["车库", "A屋", "B屋", "C屋"];
     const points = new Map(m.algorithm.points.map(([x, y], index) => [`${x},${y}`, index]));
     const map = Array.from({ length: 7 }, (_, y) => Array.from({ length: 11 }, (_, x) => {
       const index = points.get(`${x},${y}`), active = Array.isArray(route) && route.includes(index);
-      return `<span class="algorithm-point-cell${index === undefined ? "" : " is-point"}${active ? " is-selected" : ""}" title="(${x}, ${y})">${index === undefined ? "" : names[index]}</span>`;
+      return `<span class="algorithm-point-cell${index === undefined ? "" : " is-point"}${active ? " is-selected" : ""}" title="(${x}, ${y})">${index === undefined ? "" : ["S", "A", "B", "C"][index]}</span>`;
     }).join("")).join("");
-    return `<div class="algorithm-route-readout"><strong>补给站：S · A · B · C</strong><div class="algorithm-point-map" role="img" aria-label="S、A、B、C 四个补给站在坐标网格中的位置">${map}</div><span>当前路线 ${Array.isArray(route) && route.length ? route.map(index => names[index]).join(" → ") : "等待运行"}${cost === null ? "" : ` · 已走距离 ${cost}`}</span><small>距离按横向格数＋纵向格数计算</small></div>`;
+    return `<div class="algorithm-route-readout"><strong>冰淇淋车配送：车库 S · 顾客 A · B · C</strong><div class="algorithm-point-map" role="img" aria-label="车库 S 与 A、B、C 三户顾客小屋在坐标网格中的位置">${map}</div><span>当前路线 ${Array.isArray(route) && route.length ? route.map(index => names[index]).join(" → ") : "等待运行"}${cost === null ? "" : ` · 已走距离 ${cost}`}</span><small>距离按横向格数＋纵向格数计算</small></div>`;
   }
 
   function plainStep(m, report) {
@@ -111,13 +111,13 @@
     if (kind === "discover") return `从 ${cell(b)} 首次发现 ${cell(a)}，把它加入待处理集合。`;
     if (kind === "path") return a.length ? `沿前驱倒推后，得到 ${a.length} 格连续路线。` : "搜索结束，但没有找到可走的路线。";
     if (kind === "missing-parent") return `发现 ${cell(a)} 时没有记录从哪里来，稍后可能无法还原路线。`;
-    if (kind === "choose") return `从当前位置选下一站：${a.map(i => ["S", "A", "B", "C"][i]).join(" → ")}。`;
+    if (kind === "choose") return `从当前位置选下一户：${a.map(i => ["车库", "A屋", "B屋", "C屋"][i]).join(" → ")}。`;
     if (kind === "call") return `现在要求爬到第 ${a} 阶的走法数。`;
     if (kind === "cache-hit") return `第 ${a} 阶已经算过，直接读取答案。`;
     if (kind === "computed") return `刚算出第 ${a} 阶有 ${b} 种走法。`;
     if (kind === "store") return `算出第 ${a} 阶有 ${b} 种走法，记下来备用。`;
     if (kind === "result") return m.lessonNo === 47 ? `最终有 ${a} 种走法，共调用 ${b} 次。`
-      : Array.isArray(a) ? `得到结果：${m.algorithm.mode === "route" ? a.map(i => ["S", "A", "B", "C"][i]).join(" → ") : "排序或路线已完成"}。`
+      : Array.isArray(a) ? `得到结果：${m.algorithm.mode === "route" ? a.map(i => ["车库", "A屋", "B屋", "C屋"][i]).join(" → ") : "排序或路线已完成"}。`
         : a === -1 || a === "no-path" ? "检查结束，没有找到目标。" : `本次结果是 ${a}。`;
     return "观察图中当前高亮的元素和下一步变化。";
   }
@@ -139,11 +139,11 @@
 
   function guide(m) {
     const [question, first, second, boundary, source] = guides[m.lessonNo];
-    const input = m.algorithm.mode === "array" ? m.lessonNo === 34 ? "输入：每个货舱的能量与安全标记"
-      : `输入：${m.algorithm.values.length} 个数${m.algorithm.target === undefined ? "" : `，目标 ${m.algorithm.target}`}`
-      : m.algorithm.mode === "memo" ? `输入：${m.algorithm.n} 阶楼梯，每步可走 1 或 2 阶`
-        : m.algorithm.mode === "route" ? "输入：四个补给站的位置"
-          : `输入：地图起点、${m.lessonNo === 37 || m.lessonNo === 44 ? "可走格" : "宝石终点"}${m.lessonNo === 43 || m.lessonNo === 48 ? "与进入格子的能耗" : ""}`;
+    const input = m.algorithm.mode === "array" ? m.lessonNo === 34 ? "输入：每个苹果箱的能量/价格与安全标记"
+      : `输入：${m.algorithm.values.length} 个编号${m.algorithm.target === undefined ? "" : `，目标 ${m.algorithm.target}`}`
+      : m.algorithm.mode === "memo" ? `输入：钟楼城堡 ${m.algorithm.n} 阶楼梯，每次可走 1 或 2 阶`
+        : m.algorithm.mode === "route" ? "输入：冰淇淋车起点与三户顾客小屋的位置"
+          : `输入：小镇地图起点、${m.lessonNo === 37 || m.lessonNo === 44 ? "可走街口" : [41, 42, 48].includes(m.lessonNo) ? "着火小屋终点" : "目的终点"}${m.lessonNo === 43 || m.lessonNo === 48 ? "与泥路进入能耗" : ""}`;
     return `<section class="algorithm-guide" aria-label="先看懂这道题"><div class="algorithm-guide-top"><span>先看懂这道题</span><small>${esc(source)}</small></div><h3>${esc(question)}</h3><p class="algorithm-guide-input">${esc(input)}</p><ol><li>${esc(first)}</li><li>${esc(second)}</li></ol><p class="algorithm-guide-boundary">记住：${esc(boundary)}</p></section>`;
   }
 
@@ -179,7 +179,7 @@
       if (value === -1 || value === "no-path") return "未找到";
       if (Array.isArray(value)) {
         if (m.lessonNo === 37) { const width = m.algorithm.grid[0].length; return value.map(id => `(${id % width},${Math.floor(id / width)})`).join("、"); }
-        if (m.algorithm.mode === "route") return value.map(id => ["S", "A", "B", "C"][id]).join(" → ");
+        if (m.algorithm.mode === "route") return value.map(id => ["车库", "A屋", "B屋", "C屋"][id]).join(" → ");
         return value.map(item => Array.isArray(item) ? item.join("") : item).join(" → ");
       }
       if (typeof value === "number") {

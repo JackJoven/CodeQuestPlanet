@@ -6,40 +6,40 @@
   const revision = no => `2.0-${String(no).padStart(2, "0")}.1`;
   const terrain = () => ({ version: "1.8", heights: {}, stairs: [], portals: [], switches: [], gates: [], oneWays: [], rotators: [], conveyors: [], supplies: [] });
   const definitions = {
-    33: { title: "逐项寻找宝石", goal: "让程序逐个检查货舱，并明确处理找不到的情况。", rule: "当前值等于目标才返回索引；全查完返回 -1。", fields: { scan: [["loop", "遍历全部货舱"], ["first", "只看第一个"]], missing: [["minus", "找不到返回 -1"], ["zero", "找不到返回 0"]] }, correct: { scan: "loop", missing: "minus" }, hint: ["先想目标可能在哪个索引。", "遍历需要在每次检查后继续。", "未命中时应明确返回 -1。"] },
-    34: { title: "筛选安全目标", goal: "先排除危险货舱，再从安全货舱里选能量最低的。", rule: "先筛选，再比较；不能让危险的低能量货舱混进候选。", fields: { filter: [["before", "先过滤危险货舱"], ["after", "先挑最小，再看是否安全"]], score: [["minimum", "安全目标中选最低能量"], ["maximum", "安全目标中选最高能量"]] }, correct: { filter: "before", score: "minimum" }, hint: ["先看每个货舱的安全标记。", "危险货舱即使数字最小也不能选。", "只在安全候选里比较能量。"] },
-    35: { title: "稳定货舱排序", goal: "用相邻比较和交换把货舱从小到大排列；同分货舱保留原顺序。", rule: "相等时不交换，才能保持稳定。", fields: { comparison: [["greater", "左边更大才交换"], ["smaller", "左边更小才交换"]], equality: [["keep", "相等时保留顺序"], ["swap", "相等时也交换"]] }, correct: { comparison: "greater", equality: "keep" }, hint: ["一轮只会把一个较大值推向后面。", "比较的是相邻两个数。", "同分 A 应继续排在同分 B 前。"] },
-    36: { title: "折半锁定频段", goal: "在有序数据里检查中点，并把不可能的一半排除。", rule: "二分搜索的前提是数据有序。", fields: { middle: [["center", "取区间中点"], ["left", "总取最左端"]], shrink: [["correct", "按大小缩小正确半区"], ["reverse", "方向写反"]] }, correct: { middle: "center", shrink: "correct" }, hint: ["先看数据是否已经有序。", "每次比较中点。", "目标更大时，左边界越过中点。"] },
-    37: { title: "地图变成图", goal: "把当前格当作节点，按方向顺序列出可走的邻居。", rule: "墙和地图外的格子不是邻居。", fields: { order: [["NESW", "北→东→南→西"], ["ESWN", "东→南→西→北"]] }, correct: { order: "NESW" }, hint: ["一个格子就是一个节点。", "只看上下左右四个方向。", "按北、东、南、西记录可通行邻居。"] },
-    38: { title: "访问标记", goal: "首次发现格子就标记，让它不会重复进入前沿。", rule: "visited 是已发现集合，不只是已经走过的路线。", fields: { visited: [["eager", "发现时立即标记"], ["late", "取出时才标记"], ["none", "完全不标记"]] }, correct: { visited: "eager" }, hint: ["观察前沿是否出现同一个格子。", "加入前沿时就可以记下已发现。", "标记越晚，重复候选越多。"] },
-    39: { title: "深度优先与回溯", goal: "用后进先出的栈深入通道，死路时退回最近的岔口。", rule: "DFS 能找到路，但第一条路线不保证最短。", fields: { container: [["stack", "栈：最后加入先取"], ["queue", "队列：最早加入先取"]], visited: [["eager", "发现时标记"], ["none", "不标记"]] }, correct: { container: "stack", visited: "eager" }, hint: ["死路之后要回到最近的岔口。", "后进先出对应栈。", "还需要 visited 防止在环里绕圈。"] },
-    40: { title: "阶段任务：未知区", goal: "组合容器、访问标记和前驱，还原 Nova 可以真实走通的路线。", rule: "搜索到目标之后仍要还原并走完路径。", fields: { container: [["stack", "栈"], ["queue", "队列"]], visited: [["eager", "发现时标记"], ["none", "不标记"]], parent: [["first", "首次发现时记录前驱"], ["off", "不记录前驱"]] }, correct: { container: "stack", visited: "eager", parent: "first" }, hint: ["前沿保存待处理格子。", "visited 保证搜索终止。", "前驱表才能把终点接回起点。"] },
-    41: { title: "广度优先搜索", goal: "用队列逐层扩张，在等权地图中找最少步数。", rule: "第一次到达目标时，层数就是最短距离。", fields: { container: [["queue", "队列"], ["stack", "栈"]], visited: [["eager", "发现时标记"], ["none", "不标记"]] }, correct: { container: "queue", visited: "eager" }, hint: ["同一层的格子先于下一层处理。", "先进先出对应队列。", "发现时就标记避免重复入队。"] },
-    42: { title: "前驱与路径还原", goal: "从终点沿前驱表倒推，得到连续路线并让 Nova 走一遍。", rule: "前驱记录的是首次发现时从哪个格子来。", fields: { parent: [["first", "首次发现时记录"], ["off", "不记录前驱"]], container: [["queue", "队列"], ["stack", "栈"]] }, correct: { parent: "first", container: "queue" }, hint: ["访问顺序不是路径。", "每个节点记录它从哪里来。", "从终点倒着插入，直到起点。"] },
-    43: { title: "带权最短路", goal: "比较最少步数与最低能耗，优先处理累计代价最低的候选。", rule: "所有代价非负时可以使用 Dijkstra 思路。", fields: { container: [["priority", "最低累计代价优先"], ["queue", "只按步数排队"]], measure: [["energy", "累计能耗"], ["steps", "只数步数"]] }, correct: { container: "priority", measure: "energy" }, hint: ["最短路线未必最省能量。", "累计代价要随边更新。", "每次处理当前代价最低的候选。"] },
-    44: { title: "搜索调试", goal: "修复重复访问与无路时的终止行为。", rule: "前沿空了必须明确报告不可达。", fields: { visited: [["eager", "发现时标记"], ["none", "不标记"]], noPath: [["return", "返回不可达"], ["pretend", "把空路径当成功"]] }, correct: { visited: "eager", noPath: "return" }, hint: ["先看重复节点是不是又入队了。", "没有 visited 会反复扩张。", "前沿耗尽时返回不可达。"] },
-    45: { title: "贪心多目标", goal: "每一步根据当前位置选择最近补给站，并记录最终路线。", rule: "局部最近只是策略，不能保证全局最短。", fields: { score: [["nearest", "按当前距离"], ["reward", "只看奖励"]] }, correct: { score: "nearest" }, hint: ["候选距离要从当前点计算。", "每到一站重新评分。", "记录完整访问顺序与总距离。"] },
-    46: { title: "反例与枚举", goal: "枚举小规模路线，找出比贪心更短的方案。", rule: "一个真实反例就能推翻“总是最优”。", fields: { method: [["enumerate", "枚举所有顺序"], ["greedy", "只看贪心结果"]] }, correct: { method: "enumerate" }, hint: ["先算出贪心路线。", "再试其他候选顺序。", "比较总路程，指出更短的一条。"] },
-    47: { title: "爬楼梯与记忆化", goal: "每次走 1 或 2 阶，数一数到达楼顶有多少种走法，并减少重复计算。", rule: "ways(n) = ways(n-1) + ways(n-2)；相同的 n 算过一次就能缓存。", fields: { memo: [["on", "算过的阶数直接读取"], ["off", "每次都重新往下计算"]] }, correct: { memo: "on" }, hint: ["到第 n 阶前，可能来自 n-1 或 n-2 阶。", "观察同一个 ways(n) 是否重复出现。", "已经算过的阶数直接读旧答案。"] },
-    48: { title: "终极项目：路线规划器", goal: "读懂任务目标，选择搜索策略，还原并走通最优路线。", rule: "最少步数用队列；最低能耗按累计代价处理。路线必须连续、可走。", fields: { objective: [["energy", "最低能耗"], ["steps", "最少步数"]], container: [["priority", "最低累计代价优先"], ["queue", "最少步数优先"]], visited: [["eager", "发现时标记"], ["none", "不标记"]], parent: [["first", "记录前驱"], ["off", "不记录前驱"]] }, correct: { objective: "energy", container: "priority", visited: "eager", parent: "first" }, hint: ["先读清本题的目标。", "最低能耗看累计代价；最少步数看层数。", "还原路径后让 Nova 实际行走。"] }
+    33: { title: "仓库逐箱寻苹果", goal: "在果蔬仓库的一排编号木箱里逐个检查，找到目标编号的苹果箱，找不到时明确返回 -1。", rule: "当前木箱等于目标编号才返回索引；全部查完仍没有则返回 -1。", fields: { scan: [["loop", "遍历全部货舱"], ["first", "只看第一个"]], missing: [["minus", "找不到返回 -1"], ["zero", "找不到返回 0"]] }, correct: { scan: "loop", missing: "minus" }, hint: ["先想目标苹果箱可能在哪个编号位置。", "线性扫描要在每次检查后继续看下一个木箱。", "全部木箱查完仍未命中时应返回 -1。"] },
+    34: { title: "筛除坏果选好货", goal: "先筛掉装着坏苹果的危险货舱，再从安全货舱里选数值最低的那箱。", rule: "先过滤坏果货舱，再比较数值；不能让坏果低价货舱混进候选。", fields: { filter: [["before", "先过滤危险货舱"], ["after", "先挑最小，再看是否安全"]], score: [["minimum", "安全目标中选最低能量"], ["maximum", "安全目标中选最高能量"]] }, correct: { filter: "before", score: "minimum" }, hint: ["先看每个木箱上有没有坏果（危险）标记。", "装着坏苹果的货舱即使数字最小也不能选。", "只在安全货舱里比较大小并记下当前最优。"] },
+    35: { title: "货架木箱稳定排序", goal: "用相邻比较和真实换位把仓库货架按数字从小到大排好；相同数字的箱子保留到货先后。", rule: "只在左边严格大于右边时交换；相等时不交换，才能保持稳定顺序。", fields: { comparison: [["greater", "左边更大才交换"], ["smaller", "左边更小才交换"]], equality: [["keep", "相等时保留顺序"], ["swap", "相等时也交换"]] }, correct: { comparison: "greater", equality: "keep" }, hint: ["每一轮都会把较大的木箱逐步推向货架右侧。", "每次只比较相邻的两个苹果箱。", "同批到货的 A 箱和 B 箱数字相同时不能互换。"] },
+    36: { title: "图书馆折半找书", goal: "小镇图书馆的书架已经按编号排好序，每次检查区间中点并排除不可能的一半。", rule: "二分查找的前提是书架编号有序；比较中点后要正确收紧左或右边界。", fields: { middle: [["center", "取区间中点"], ["left", "总取最左端"]], shrink: [["correct", "按大小缩小正确半区"], ["reverse", "方向写反"]] }, correct: { middle: "center", shrink: "correct" }, hint: ["先确认书架编号已经按从小到大排好。", "每次先看当前亮灯范围正中间的书架。", "目标编号更大时，把左边界移到中点右边并让左边书架变暗排除。"] },
+    37: { title: "小镇路标图与邻居", goal: "把小镇的街巷路口当作图节点，按固定方向顺序列出能走通的相邻路口。", rule: "花坛、房屋和地图外的格子不是邻居，不能加入邻接表。", fields: { order: [["NESW", "北→东→南→西"], ["ESWN", "东→南→西→北"]] }, correct: { order: "NESW" }, hint: ["每个可走街口就是一个图节点。", "只看北、东、南、西四个相连方向。", "按北→东→南→西记录可以通行的邻居路口。"] },
+    38: { title: "送报员防重标记", goal: "送报员经过有环路的小镇街区时，首次发现路口就立即标记，防止重复进入待派列表。", rule: "visited 记录的是已发现的路口，不只是送报员实际走过的路径。", fields: { visited: [["eager", "发现时立即标记"], ["late", "取出时才标记"], ["none", "完全不标记"]] }, correct: { visited: "eager" }, hint: ["观察待处理列表里有没有出现同一个街口。", "刚发现邻居路口时就可以立刻插上访问标记。", "标记太晚会让同一个路口反复排进前沿。"] },
+    39: { title: "树篱花园迷宫探路", goal: "走进小镇树篱花园迷宫，用后进先出的栈沿着一条小路深入，遇到死路再退回最近的岔口。", rule: "DFS 用栈深入花园分支并配合 visited 防绕圈，但不保证第一条路最短。", fields: { container: [["stack", "栈：最后加入先取"], ["queue", "队列：最早加入先取"]], visited: [["eager", "发现时标记"], ["none", "不标记"]] }, correct: { container: "stack", visited: "eager" }, hint: ["走入树篱死胡同时，要退回到刚经过的最近岔口。", "后进先出对应的是栈。", "同时要标记 visited 防止在花园环路里打转。"] },
+    40: { title: "花园自动送货寻路", goal: "组合搜索容器、访问标记和前驱记录，找到花园出口并还原 Nova 能真实走通的送货路线。", rule: "搜索找到终点后，还要沿前驱表倒推出连续路并由 Nova 实际走完。", fields: { container: [["stack", "栈"], ["queue", "队列"]], visited: [["eager", "发现时标记"], ["none", "不标记"]], parent: [["first", "首次发现时记录前驱"], ["off", "不记录前驱"]] }, correct: { container: "stack", visited: "eager", parent: "first" }, hint: ["容器负责保存待探索的花园路口。", "visited 防止在迷宫里无限兜圈。", "前驱表记录每个路口从哪里来，才能还原整条送货路线。"] },
+    41: { title: "消防站紧急救火", goal: "小镇着火了！消防站用队列逐层向外搜索，在等长街巷里找出最少步数赶到着火小屋的路线。", rule: "每步代价相同时，BFS 按队列先进先出逐层扩张，首次到达即最少步数。", fields: { container: [["queue", "队列"], ["stack", "栈"]], visited: [["eager", "发现时标记"], ["none", "不标记"]] }, correct: { container: "queue", visited: "eager" }, hint: ["离消防站更近的路口必须先于更远的路口处理。", "先进先出对应队列（BFS）。", "发现路口时就立即标记，避免消防车重复绕路。"] },
+    42: { title: "救火路线还原出发", goal: "搜索完成后从着火小屋沿前驱表倒推，还原出连续街道并让救火队走过去扑灭大火。", rule: "前驱记录的是首次发现某路口时的来向，倒推反转后才是从消防站出发的路线。", fields: { parent: [["first", "首次发现时记录"], ["off", "不记录前驱"]], container: [["queue", "队列"], ["stack", "栈"]] }, correct: { parent: "first", container: "queue" }, hint: ["搜索访问过的全部路口顺序不等于行走路线。", "首次发现邻居时记下它来自哪个路口。", "从着火小屋沿着前驱一路倒推回消防站。"] },
+    43: { title: "泥泞山路省力路线", goal: "翻过泥泞山坡（能耗 6）的近路很费力，绕走风车平路更省力；优先处理当前累计能耗最低的候选。", rule: "边权非负时，用最低累计代价优先（Dijkstra 思路）找到最省力路线。", fields: { container: [["priority", "最低累计代价优先"], ["queue", "只按步数排队"]], measure: [["energy", "累计能耗"], ["steps", "只数步数"]] }, correct: { container: "priority", measure: "energy" }, hint: ["穿过泥地的近路步数少，但每格进入要扣 6 点能耗。", "累计代价要把沿途每一步的能耗加起来。", "每次从候选里选当前累计能耗最低的路口继续扩张。"] },
+    44: { title: "隔河断桥孤岛边界", goal: "对岸新岛被河水彻底隔开、没有桥相连；修复重复访问并让搜索在队列耗尽时明确报告不可达。", rule: "发现时必须标记 visited，且前沿为空时要老实返回“不可达”，不能假装成功。", fields: { visited: [["eager", "发现时标记"], ["none", "不标记"]], noPath: [["return", "返回不可达"], ["pretend", "把空路径当成功"]] }, correct: { visited: "eager", noPath: "return" }, hint: ["先检查为什么没有 visited 会在西岸环路里反复兜圈。", "隔河没有桥时，前沿最终一定会变空。", "找不到路时必须明确返回不可达。"] },
+    45: { title: "冰淇淋车巡回送货", goal: "冰淇淋车从车库出发给三户顾客小屋送货，每到一处就选当前距离最近的一家并记录总路线。", rule: "贪心只看眼前最近一站，容易实现但并不保证整趟送货总路程最短。", fields: { score: [["nearest", "按当前距离"], ["reward", "只看奖励"]] }, correct: { score: "nearest" }, hint: ["每一步都要从冰淇淋车当前停靠位置重新算距离。", "在还没送达的顾客小屋里挑最近的一户。", "记录完整巡回顺序与累计行走距离。"] },
+    46: { title: "冰淇淋车路线反例", goal: "枚举小规模送货顺序，找出比“每次都去最近小屋”总路程更短的真实反例。", rule: "只要举出一个真实更短的枚举顺序，就能推翻“贪心永远最优”。", fields: { method: [["enumerate", "枚举所有顺序"], ["greedy", "只看贪心结果"]] }, correct: { method: "enumerate" }, hint: ["先算出冰淇淋车按贪心策略走的总距离。", "再把 A、B、C 三户的每一种送达顺序都试一遍。", "比较总距离，指出更短的反例路线。"] },
+    47: { title: "钟楼城堡爬楼梯", goal: "登上钟楼城堡的塔楼楼梯，每次跨 1 阶或 2 阶，数清到达楼顶有几种走法并缓存算过的阶数。", rule: "ways(n) = ways(n-1) + ways(n-2)；用记忆化把算过的阶数存下来避免重复计算。", fields: { memo: [["on", "算过的阶数直接读取"], ["off", "每次都重新往下计算"]] }, correct: { memo: "on" }, hint: ["跨到第 n 阶前，上一步一定站在第 n-1 阶或第 n-2 阶。", "观察递归树里同样的 ways(n) 被反复问到了几次。", "开启记忆化后，算过的台阶直接读取结果。"] },
+    48: { title: "小镇守护总调度", goal: "在汇集消防站、仓库、图书馆、冰淇淋车与城堡的全镇地图上，读清本轮目标并还原最优路线。", rule: "最少步数用队列（BFS）；最低能耗按累计代价优先（Dijkstra）。路线必须连续并真实走通。", fields: { objective: [["energy", "最低能耗"], ["steps", "最少步数"]], container: [["priority", "最低累计代价优先"], ["queue", "最少步数优先"]], visited: [["eager", "发现时标记"], ["none", "不标记"]], parent: [["first", "记录前驱"], ["off", "不记录前驱"]] }, correct: { objective: "energy", container: "priority", visited: "eager", parent: "first" }, hint: ["先确认本轮守护调度要优化“最低能耗”还是“最少步数”。", "最低能耗要用累计代价优先避开泥地；最少步数用队列逐层扩散。", "同时保留 visited 与前驱记录，还原后让 Nova 实际走到现场。"] }
   };
   const explanations = {
-    33: "线性搜索从第一个元素开始，一个接一个地比较；找到就停，全部查完仍没找到就返回 -1。它不要求数据预先排序。",
-    34: "安全筛选先判断每个货舱能不能用，再在合格的候选中比较。先挑最小值、最后才检查安全，可能挑中危险货舱。",
-    35: "冒泡排序反复比较相邻两个元素，让较大的逐步向右移动。只在左边严格大于右边时交换，相等的不动，才能保留同分货舱的原顺序。",
-    36: "二分搜索只适用于已经排好序的数据。比较区间中点后，可以排除不可能的一半；边界每次都要真正缩小，搜索才会结束。",
-    37: "图由节点和相邻关系组成。地图中的一个可走格就是一个节点，向北、东、南、西检查时，墙和边界外的位置都不能加入邻居。",
-    38: "前沿保存接下来要处理的格子，visited 保存已经发现的格子。发现邻居时立刻标记，能避免同一个格子反复进入前沿。",
-    39: "深度优先搜索用栈先沿一条分支深入，遇到死路再回到岔口。它适合判断能否到达，但第一条找到的路线不一定最短。",
-    40: "一个完整的寻路器需要前沿、访问标记和前驱表。找到终点只是搜索结束；还要从终点倒着还原连续路线，并让角色真的走过去。",
-    41: "广度优先搜索用队列先进先出，按距离一层层扩张。在每步代价相同的地图上，第一次找到目标时得到的就是最少步数。",
-    42: "搜索时的访问顺序不等于行走路径。首次发现一个邻居时记下它的前驱，抵达终点后沿前驱倒推，再反转成从起点出发的路线。",
-    43: "最少步数和最低能耗可能是两条不同的路。带权搜索每次处理当前累计代价最小的候选，并在发现更省的走法时更新代价与前驱。",
-    44: "搜索也必须正确处理失败：如果前沿已经空了，目标仍未出现，就报告不可达。无访问标记可能让搜索在环中重复，掩盖真正的边界问题。",
-    45: "贪心策略每一步只看眼前最近的补给站，然后从新的位置继续选择。它容易执行，但局部最近不等于整个行程最短。",
-    46: "要反驳“贪心总是最优”，只需要一个具体反例。四个站点规模小，可以枚举每种访问顺序，算出总距离，再和贪心路线比较。",
-    47: "爬到第 n 阶的走法数，等于从第 n-1 阶走 1 阶过来的走法数，加上从第 n-2 阶走 2 阶过来的走法数。两个分支会反复问同一个小问题；记住答案后就不用重算。",
-    48: "同一张地图会因为目标不同而有不同的最优路线。先确认本题要求最低能耗还是最少步数，再选搜索方法；最后用连续路线与实际行走验证结果。"
+    33: "果蔬仓库的编号木箱没有事先排序，所以线性搜索要从第 0 号木箱开始逐一查看；找到目标苹果箱就停下来返回索引，全部查完仍没找到就返回 -1。",
+    34: "筛选任务要先读取每个苹果箱的好坏（安全/危险）标记，把坏苹果木箱直接排除在外，再在好果候选中比较数值。若先挑最小值再判断好坏，就可能错选坏果箱或漏掉次小的好果。",
+    35: "冒泡排序从左到右反复比较相邻两个木箱：只在左边数值严格大于右边时才交换位置。遇到相同数字（如 A、B 同价木箱）保持不动，就能保留它们原本的到货顺序。",
+    36: "图书馆书架已经按编号排好序，二分搜索每次只看当前区间正中间的书架：若目标不在这一侧，就可以把不可能的一半书架全部排除（在 3D 场景里变暗下沉），范围不断减半。",
+    37: "小镇道路图把每个可通行的街角当作图中的一个节点。按北、东、南、西四个方向检查时，只有连通的道路才算邻居；房屋、树篱和边界外的位置都不能进入邻接表。",
+    38: "在有交叉环路的小镇街道上，前沿列表保存接下来要派发的路口，visited 记录已经发现的路口。发现邻居时就立刻标记，才能避免同一个路口被重复排队。",
+    39: "在树篱花园迷宫里，深度优先搜索（DFS）利用栈“后进先出”的特性先顺着一条小路走到底，遇到死路再退回最近岔口；同时用 visited 防止在花园小径里绕圈。",
+    40: "自动送货寻路器需要把探索前沿、visited 防重标记和前驱表合在一起。搜索找到终点只是第一步，还要从终点沿着前驱表倒推回起点，才能让 Nova 沿连续小路完成派送。",
+    41: "消防站救火要求赶路步数最少。在每格步长相同的街区上，广度优先搜索（BFS）用队列先进先出、按距离一层一层向外扩散，首次到达着火小屋时得到的就是最少步数。",
+    42: "救火搜索时探索过很多条分支，访问顺序并不等于救火车的行驶路线。只有首次发现邻居时记下它的前驱路口，到达着火小屋后再倒推并反转，才能让消防队真正走通救火路线扑灭火焰。",
+    43: "从泥泞山坡（进入能耗 6）穿行虽然步数少，但极其耗力；绕走风车平路反而更省力。带权最短路会累加每条候选路线的进入能耗，每次优先处理累计能耗最低的路口。",
+    44: "河对岸的新岛没有桥梁连通，无论怎么搜索都到达不了。健康的图搜索必须用 visited 避免在西岸空转，并在待处理队列彻底变空后明确报告“不可达”。",
+    45: "冰淇淋车用贪心策略送货时，每次站在当前路口计算到剩余顾客小屋的距离，挑选眼前最近的一户前往。这种局部策略实现简单，但并不保证整趟巡回的总路程最短。",
+    46: "要证明“每次去最近顾客并不是总路程最短”，只需要枚举全部访问顺序并找出一个真实反例。四个站点规模不大，枚举全部排列即可直接比出更省路的巡回方案。",
+    47: "爬到钟楼城堡第 n 阶楼梯，最后一步要么来自第 n-1 阶（跨 1 阶），要么来自第 n-2 阶（跨 2 阶）。用记忆化把算过的 ways(k) 缓存起来，就能避免左右分支重复计算同一层楼梯。",
+    48: "全镇守护总调度把前面学过的搜索方法装进同一张小镇地图：本轮是优先省能耗避开泥路，还是追求最少步数迅速救援，需要先读清目标再匹配队列或代价优先策略，并走通连续路线完成任务。"
   };
 
   const graphLayouts = {
@@ -105,14 +105,227 @@
     const stations = points.map(([x, y], index) => {
       const at = { x: challenge ? grid[0].length - 1 - x : x, y };
       const item = data.values?.[index];
-      const text = no === 34 ? `${index}·${item[0]}${item[1] ? "安" : "危"}`
+      const text = no === 34 ? `${index}·${item[0]}${item[1] ? "安" : "坏"}`
         : no === 35 ? `${index}·${item[0]}${item[1]}`
-          : no === 36 || no === 33 ? `${index}·${item}` : ["起点", "A", "B", "C"][index];
+          : no === 36 || no === 33 ? `${index}·${item}` : ["车库", "A屋", "B屋", "C屋"][index];
       return { index, at, text };
     });
     if (no === 47) return { grid, stations: [[data.n, 2, 4], [data.n - 1, 4, 2], [data.n - 2, 4, 6], [data.n - 3, 8, 2], [data.n - 3, 8, 6]]
       .map(([index, x, y]) => ({ index, at: { x: challenge ? 12 - x : x, y }, text: `ways(${index})` })), type: "dependency" };
     return { grid, stations, type: no <= 36 ? "data" : "route" };
+  }
+
+  function townPropsFor(no, grid, data, scene, challenge) {
+    const height = grid.length;
+    const width = grid[0].length;
+    const mx = x => (challenge ? width - 1 - x : x);
+    const start = find(grid, "S");
+    const goal = grid.some(row => row.includes("B")) ? find(grid, "B") : null;
+    const stations = scene?.stations || [];
+    const props = [];
+    const used = new Set();
+    const isBlocked = (x, y) => grid[y]?.[x] === "_" || grid[y]?.[x] === "#";
+    const isStation = (x, y) => stations.some(s => s.at.x === x && s.at.y === y);
+    const add = (prop, { allowWalkable = false } = {}) => {
+      const x = prop?.at?.x, y = prop?.at?.y;
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= width || y < 0 || y >= height) return false;
+      const cellKey = `${x},${y}`;
+      if (used.has(cellKey)) return false;
+      if (start.x === x && start.y === y) return false;
+      if (goal && goal.x === x && goal.y === y) return false;
+      if (isStation(x, y)) return false;
+      if (!allowWalkable && !isBlocked(x, y)) return false;
+      used.add(cellKey);
+      props.push(prop);
+      return true;
+    };
+    const addMirror = (kind, gx, gy, extra = {}) => add({ kind, at: { x: mx(gx), y: gy }, ...extra });
+    const adjacentBlocked = (origin, offsets = [[-1, 0], [1, 0], [0, -1], [0, 1]]) => {
+      for (const [dx, dy] of offsets) {
+        const nx = origin.x + dx, ny = origin.y + dy;
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && !used.has(`${nx},${ny}`) && isBlocked(nx, ny)) {
+          return { x: nx, y: ny };
+        }
+      }
+      return null;
+    };
+
+    if (no >= 33 && no <= 35) {
+      stations.forEach((station, index) => {
+        const val = data.values[index];
+        add({
+          kind: "warehouse-crate",
+          at: { x: station.at.x, y: station.at.y - 1 },
+          facing: "E",
+          stationIndex: index,
+          lessonNo: no,
+          value: val,
+          spoiled: no === 34 ? !val[1] : false
+        }, { allowWalkable: true });
+      });
+      if (no === 33) {
+        addMirror("bakery", 2, 1, { facing: "E" });
+        addMirror("windmill", 9, 1, { facing: "E" });
+        [[3, 5], [7, 5]].forEach(([x, y]) => addMirror("crates", x, y));
+        [[0, 3], [0, 5], [11, 3], [11, 5], [5, 1]].forEach(([x, y]) => addMirror("pines", x, y));
+      } else if (no === 34) {
+        addMirror("bakery", 1, 2, { facing: "E" });
+        addMirror("windmill", 11, 2, { facing: "E" });
+        [[3, 5], [7, 5], [9, 5]].forEach(([x, y]) => addMirror("crates", x, y));
+        [[1, 6], [11, 6], [5, 1], [8, 1]].forEach(([x, y]) => addMirror("pines", x, y));
+      } else {
+        addMirror("bakery", 3, 2, { facing: "E" });
+        addMirror("windmill", 9, 2, { facing: "E" });
+        [[3, 6], [9, 6], [5, 2]].forEach(([x, y]) => addMirror("crates", x, y));
+        [[1, 2], [11, 2], [1, 6], [11, 6]].forEach(([x, y]) => addMirror("pines", x, y));
+      }
+    } else if (no === 36) {
+      stations.forEach((station, index) => {
+        add({
+          kind: "bookshelf",
+          at: { x: station.at.x, y: station.at.y - 1 },
+          facing: "E",
+          stationIndex: index,
+          lessonNo: 36
+        }, { allowWalkable: true });
+      });
+      addMirror("house", 1, 3, { facing: "E" });
+      addMirror("house", 11, 5, { facing: "E" });
+      addMirror("house-blue", 1, 5, { facing: "E" });
+      addMirror("house-blue", 11, 3, { facing: "E" });
+      [[2, 2], [10, 2], [4, 1], [8, 1], [2, 6], [10, 6]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 37) {
+      [[3, 3], [9, 5]].forEach(([x, y]) => addMirror("house", x, y, { facing: "E" }));
+      [[9, 3], [3, 5]].forEach(([x, y]) => addMirror("house-blue", x, y, { facing: "E" }));
+      [[5, 3], [7, 5]].forEach(([x, y]) => addMirror("mailbox", x, y, { facing: "E" }));
+      [[7, 3], [5, 5]].forEach(([x, y]) => addMirror("stall", x, y, { facing: "E" }));
+      [[1, 3], [1, 5], [11, 3], [11, 5], [4, 1], [8, 1]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 38) {
+      [[3, 3], [7, 3], [4, 5], [9, 5]].forEach(([x, y]) => addMirror("mailbox", x, y, { facing: "E" }));
+      [[4, 3], [8, 5]].forEach(([x, y]) => addMirror("house", x, y, { facing: "E" }));
+      [[9, 3], [3, 5]].forEach(([x, y]) => addMirror("house-blue", x, y, { facing: "E" }));
+      [[5, 3], [8, 3]].forEach(([x, y]) => addMirror("stall", x, y, { facing: "E" }));
+      [[1, 3], [1, 5], [11, 3], [11, 5], [5, 1], [7, 1]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 39) {
+      [[3, 3], [4, 3], [5, 3], [3, 5], [4, 5], [5, 5], [7, 3], [8, 3], [9, 3], [7, 4], [9, 4], [7, 5], [8, 5], [9, 5], [5, 2], [5, 6], [7, 1], [10, 3]]
+        .forEach(([x, y]) => addMirror("hedge-maze", x, y));
+      addMirror("well", 1, 4);
+      addMirror("stall", 11, 6, { facing: "E" });
+      [[1, 2], [11, 2]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 40) {
+      [[4, 3], [6, 3], [7, 3], [9, 3], [4, 5], [6, 5], [7, 5], [9, 5], [4, 1], [6, 1], [7, 1], [9, 1], [4, 7], [6, 7], [7, 7], [9, 7]]
+        .forEach(([x, y]) => addMirror("hedge-maze", x, y));
+      addMirror("well", 1, 4);
+      addMirror("stall", 11, 6, { facing: "E" });
+      addMirror("house", 11, 4, { facing: "E" });
+      [[1, 2], [11, 2]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 41 || no === 42) {
+      const startOffsets = challenge ? [[1, 0], [-1, 0], [0, -1], [0, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const goalOffsets = challenge ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [[1, 0], [-1, 0], [0, -1], [0, 1]];
+      const startSpot = adjacentBlocked(start, startOffsets);
+      if (startSpot) add({ kind: "fire-station", at: startSpot, facing: "E", smoking: false });
+      const goalSpot = goal ? adjacentBlocked(goal, goalOffsets) : null;
+      if (goalSpot) add({ kind: "fire-station", at: goalSpot, facing: "E", smoking: true, syncAlgorithm: true });
+      if (no === 41) {
+        [[3, 4], [9, 4]].forEach(([x, y]) => addMirror("house", x, y, { facing: "E" }));
+        [[4, 5], [8, 5]].forEach(([x, y]) => addMirror("house-blue", x, y, { facing: "E" }));
+        addMirror("well", 6, 4);
+        [[3, 2], [9, 2], [3, 7], [9, 7]].forEach(([x, y]) => addMirror("pines", x, y));
+      } else {
+        [[5, 3], [7, 5]].forEach(([x, y]) => addMirror("house", x, y, { facing: "E" }));
+        [[7, 3], [5, 5]].forEach(([x, y]) => addMirror("house-blue", x, y, { facing: "E" }));
+        addMirror("stall", 9, 3, { facing: "E" });
+        addMirror("well", 3, 5);
+        [[1, 6], [9, 5], [11, 2]].forEach(([x, y]) => addMirror("pines", x, y));
+      }
+    } else if (no === 43) {
+      [[5, 5], [6, 5], [7, 5]].forEach(([x, y]) => addMirror("canal", x, y, { flowing: true, flowDir: "E" }));
+      addMirror("windmill", 3, 3, { facing: "E", spinOnComplete: true });
+      addMirror("house", 9, 3, { facing: "E" });
+      [[4, 5], [9, 5]].forEach(([x, y]) => addMirror("crates", x, y));
+      [[5, 3], [6, 3], [7, 3], [1, 4], [11, 4]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 44) {
+      addMirror("canal", 5, 1, { flowing: true, flowDir: "S" });
+      addMirror("windmill", 1, 4, { facing: "E" });
+      addMirror("house", 4, 3, { facing: "E" });
+      addMirror("house-blue", 10, 2, { facing: "E" });
+      [[4, 5], [10, 6]].forEach(([x, y]) => addMirror("crates", x, y));
+      [[3, 3], [1, 2], [1, 6], [11, 2], [11, 6]].forEach(([x, y]) => addMirror("pines", x, y));
+    } else if (no === 45 || no === 46) {
+      stations.forEach((station, index) => {
+        const spot = adjacentBlocked(station.at, [[0, -1], [0, 1], [1, 0], [-1, 0]]);
+        if (!spot) return;
+        if (index === 0) {
+          add({ kind: "ice-cream-truck", at: spot, facing: "E", syncAlgorithm: true });
+        } else {
+          const customerKinds = ["house", "stall", "house-blue"];
+          add({ kind: customerKinds[(index - 1) % customerKinds.length], at: spot, facing: "E" });
+        }
+      });
+      if (no === 45) {
+        [[0, 1], [0, 5], [11, 2], [11, 4]].forEach(([x, y]) => addMirror("pines", x, y));
+        addMirror("crates", 7, 2);
+        addMirror("mailbox", 7, 4, { facing: "E" });
+      } else {
+        [[0, 3], [11, 2], [11, 4]].forEach(([x, y]) => addMirror("pines", x, y));
+        addMirror("crates", 2, 3);
+        addMirror("mailbox", 9, 3, { facing: "E" });
+      }
+    } else if (no === 47) {
+      addMirror("castle", 3, 2, { facing: "E" });
+      addMirror("house", 10, 3, { facing: "E" });
+      [[5, 3], [7, 5]].forEach(([x, y]) => addMirror("house-blue", x, y, { facing: "E" }));
+      [[1, 4], [11, 4], [5, 5], [7, 3]].forEach(([x, y]) => addMirror("pines", x, y));
+      addMirror("crates", 3, 6);
+    } else if (no === 48) {
+      const startOffsets = challenge ? [[1, 0], [-1, 0], [0, -1], [0, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const goalOffsets = challenge ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [[1, 0], [-1, 0], [0, -1], [0, 1]];
+      const startSpot = adjacentBlocked(start, startOffsets);
+      if (startSpot) add({ kind: "fire-station", at: startSpot, facing: "E", smoking: false });
+      const goalSpot = goal ? adjacentBlocked(goal, goalOffsets) : null;
+      if (goalSpot) add({ kind: "fire-station", at: goalSpot, facing: "E", smoking: true, syncAlgorithm: true });
+      addMirror("ice-cream-truck", 1, 2, { facing: "E", syncAlgorithm: true });
+      addMirror("warehouse-crate", 3, 3, { facing: "E", value: 6 });
+      addMirror("warehouse-crate", 5, 3, { facing: "E", value: 12 });
+      addMirror("warehouse-crate", 6, 3, { facing: "E", value: 2, spoiled: true });
+      addMirror("bookshelf", 4, 1, { facing: "E", mid: true });
+      addMirror("bookshelf", 6, 1, { facing: "E" });
+      addMirror("castle", 8, 3, { facing: "E" });
+      [[5, 5], [6, 5]].forEach(([x, y]) => addMirror("canal", x, y, { flowing: true, flowDir: "E" }));
+      addMirror("windmill", 8, 5, { facing: "E", spinOnComplete: true });
+      addMirror("house", 11, 4, { facing: "E" });
+      [[1, 6], [8, 1]].forEach(([x, y]) => addMirror("pines", x, y));
+    }
+
+    return props;
+  }
+
+  function decorateGridWithProps(grid, props) {
+    const rows = grid.map(row => row.split(""));
+    for (const prop of props) {
+      const x = prop?.at?.x, y = prop?.at?.y;
+      if (rows[y]?.[x] === "_") rows[y][x] = "#";
+    }
+    return rows.map(row => row.join(""));
+  }
+
+  function worldLabelsFor(no, grid, scene, props) {
+    if (scene) {
+      return scene.stations.map(item => ({ at: item.at, text: item.text, waypoint: true }));
+    }
+    const labels = [];
+    if (no === 43 || no === 48) {
+      grid.forEach((row, y) => [...row].forEach((tile, x) => {
+        if (tile === "s") labels.push({ at: { x, y }, text: "泥路 6", waypoint: false });
+      }));
+    }
+    if (no === 41 || no === 42 || no === 48) {
+      const station = props.find(p => p.kind === "fire-station" && !p.smoking);
+      const burning = props.find(p => p.kind === "fire-station" && p.smoking);
+      if (station) labels.push({ at: station.at, text: "消防站", waypoint: false });
+      if (burning) labels.push({ at: burning.at, text: "着火屋", waypoint: false });
+    }
+    return labels;
   }
 
   function initialDraft(no) { return { fields: Object.fromEntries(Object.keys(definitions[no].fields).map(key => [key, ""])), commands: [{ id: 1, action: "execute" }], selected: null, nextId: 2, undo: null }; }
@@ -141,17 +354,21 @@
     p.attempts = p.attempts.filter(item => item.contentRevision === revision(no));
     const challenge = p.phase === "challenge", data = taskData(no, challenge), definition = definitions[no];
     const scene = sceneFor(no, data, challenge);
-    const grid = data.grid || scene.grid;
+    const rawGrid = data.grid || scene.grid;
+    const props = townPropsFor(no, rawGrid, data, scene, challenge);
+    const grid = decorateGridWithProps(rawGrid, props);
+    const algorithmData = data.grid ? { ...data, grid } : data;
     const start = find(grid, "S");
     const m = { ...base, contentRevision: revision(no), lessonMode: `v19-algorithm-${no}`, grid,
       startOverride: start, startDir: "E", required: modeOf(no) === "graph" && no !== 37 && no !== 44 ? 1 : 0,
       targetPositions: modeOf(no) === "graph" && no !== 37 && no !== 44 ? [find(grid, "B")] : [],
       energy: 100, terrain: terrain(), limit: 1, allowed: [], solution: [], solutionFn: [],
-      worldLabels: scene ? scene.stations.map(item => ({ at: item.at, text: item.text, waypoint: true }))
-        : (no === 43 || no === 48) ? grid.flatMap((row, y) => [...row].flatMap((tile, x) => tile === "s" ? [{ at: { x, y }, text: "能耗 6", waypoint: false }] : [])) : [],
+      town: { diorama: true },
+      worldProps: props,
+      worldLabels: worldLabelsFor(no, grid, scene, props),
       algorithmScene: scene ? { type: scene.type, stations: scene.stations } : null,
-      algorithm: { ...data, mode: modeOf(no), noPath: no === 44 },
-      lessonInputs: data, semanticConstraints: { capability: `algorithm-${no}`, order: "NESW", objective: data.objective || "steps" },
+      algorithm: { ...algorithmData, mode: modeOf(no), noPath: no === 44 },
+      lessonInputs: algorithmData, semanticConstraints: { capability: `algorithm-${no}`, order: "NESW", objective: data.objective || "steps" },
       early: { v18: true, independent: challenge, repairing: false, key: `${revision(no)}-${p.phase}-${p.variant}`, requiresUpload: false,
         title: definition.title, goal: no === 48 ? `${definition.goal}本题目标：${data.objective === "energy" ? "最低能耗" : "最少步数"}。` : definition.goal,
         rule: definition.rule, phaseLabels: ["构造算法", "换题独立验证"], targets: [], hints: definition.hint } };
