@@ -4,7 +4,18 @@ import { query } from "./db.mjs";
 export const sessionCookieName = "cqp_session";
 
 const sessionDays = Number(process.env.SESSION_DAYS || 30);
-const cookieSecure = process.env.COOKIE_SECURE !== "false";
+const cookieSecureMode = String(process.env.COOKIE_SECURE || "auto").toLowerCase();
+
+function shouldSecureCookie(req) {
+  if (cookieSecureMode === "false") return false;
+  if (cookieSecureMode !== "auto") return true;
+
+  const forwardedProtocol = String(req?.headers?.["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  return req?.socket?.encrypted === true || forwardedProtocol === "https";
+}
 
 function hashToken(token) {
   return createHash("sha256").update(token).digest("base64url");
@@ -25,14 +36,14 @@ export function readCookies(req) {
   );
 }
 
-export function makeSessionCookie(token) {
+export function makeSessionCookie(token, req) {
   const maxAge = sessionDays * 24 * 60 * 60;
-  const secure = cookieSecure ? "; Secure" : "";
+  const secure = shouldSecureCookie(req) ? "; Secure" : "";
   return `${sessionCookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 
-export function makeClearSessionCookie() {
-  const secure = cookieSecure ? "; Secure" : "";
+export function makeClearSessionCookie(req) {
+  const secure = shouldSecureCookie(req) ? "; Secure" : "";
   return `${sessionCookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
 

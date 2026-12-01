@@ -38,13 +38,26 @@ working tree:
 /home/jack/services/codequestplanet/app/.env -> ../.env
 ```
 
-The Compose stack binds Caddy only to:
+The Compose stack listens according to `HTTP_BIND`. It defaults to loopback
+for local development:
 
 ```text
 127.0.0.1:8088
 ```
 
-That keeps the site private to the host and lets Cloudflare Tunnel provide the public HTTPS endpoint.
+G490 sets `HTTP_BIND=0.0.0.0` so computers on the same trusted LAN can use the
+direct HTTP endpoint. Cloudflare Tunnel continues to reach Caddy through the
+Docker network and provide the public HTTPS endpoint.
+
+Current LAN endpoint:
+
+```text
+http://10.5.160.247:8088/
+```
+
+The G490 WLAN address is assigned by the router. If that address changes, use
+the new address from `ip -4 -brief address`. Binding to `0.0.0.0` keeps the
+Compose startup independent of DHCP address changes.
 
 The `openwebui-cloudflared` container must also be attached to the external Docker network:
 
@@ -93,7 +106,7 @@ and legacy `/index.html?release=...` learning-world links redirect to the clean
 Services:
 
 ```text
-codequestplanet-caddy-1  127.0.0.1:8088 -> 80
+codequestplanet-caddy-1  0.0.0.0:8088 -> 80
 codequestplanet-api-1    internal port 3001
 codequestplanet-db-1     PostgreSQL, internal port 5432
 ```

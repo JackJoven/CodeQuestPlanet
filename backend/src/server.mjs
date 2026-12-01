@@ -203,7 +203,7 @@ async function register(req, res) {
       },
       expiresAt: session.expiresAt.toISOString()
     },
-    { "Set-Cookie": makeSessionCookie(session.token) }
+    { "Set-Cookie": makeSessionCookie(session.token, req) }
   );
 }
 
@@ -252,7 +252,7 @@ async function login(req, res) {
       },
       expiresAt: session.expiresAt.toISOString()
     },
-    { "Set-Cookie": makeSessionCookie(session.token) }
+    { "Set-Cookie": makeSessionCookie(session.token, req) }
   );
 }
 
@@ -320,7 +320,7 @@ async function recoverAdminPassword(req, res) {
     res,
     200,
     { ok: true, message: "密码已重设，请使用新密码登录。" },
-    { "Set-Cookie": makeClearSessionCookie() }
+    { "Set-Cookie": makeClearSessionCookie(req) }
   );
 }
 
@@ -463,7 +463,7 @@ async function bootstrapOwner(req, res) {
       },
       expiresAt: session.expiresAt.toISOString()
     },
-    { "Set-Cookie": makeSessionCookie(session.token) }
+    { "Set-Cookie": makeSessionCookie(session.token, req) }
   );
 }
 
@@ -687,7 +687,7 @@ async function route(req, res) {
 
   if (req.method === "POST" && path === "/api/auth/logout") {
     await destroySession(req);
-    sendJson(res, 200, { ok: true }, { "Set-Cookie": makeClearSessionCookie() });
+    sendJson(res, 200, { ok: true }, { "Set-Cookie": makeClearSessionCookie(req) });
     return;
   }
 
